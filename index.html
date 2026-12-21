@@ -240,18 +240,21 @@ $('file').addEventListener('change',e=>{
 const PRICES=[['HP','A7 Pro 5G',[7999000]],['HP','Reno16 Pro 5G',[14999000]],['HP','Reno16 5G',[11999000,12999000]],['HP','Reno16 F 5G',[7999000,8699000]],
  ['HP','Find X9 Ultra',[25999000,31999000]],['HP','Find X9s',[15499000,17499000]],['HP','A6s',[4799000,5299000]],['HP','A6',[4299000,4799000]],
  ['HP','A6x',[2299000,2899000,3399000,3999000]],['HP','A6c',[2799000,3199000]],
+ ['HP','Reno15 Pro Max',[14499000]],['HP','Reno15',[9299000,9999000]],['HP','Reno15 F',[6599000,7199000,7899000]],['HP','A6 Pro',[4599000,4999000,5299000]],['HP','Find X9',[15999000,17999000]],
  ['IOT','Pad 3',[7999000]],['IOT','Pad SE',[5799000]],['IOT','Bubble Mag E-Badge',[1199000]],['IOT','Enco Air5s',[1299000]],['IOT','Enco Air5',[899000]],
  ['IOT','Enco Clip2 Open Earbuds',[2299000]],['IOT','Enco Clip2',[2299000]],['IOT','Watch X3',[6499000,6999000]],['IOT','Watch X2 Mini',[4499000]],['IOT','Watch S',[2399000,2599000]],
  ['IOT','Enco X3s',[1799000]],['IOT','Enco Air4',[799000]],['IOT','Enco Buds3s',[599000]],['IOT','Enco Buds3 Pro',[549000]],['IOT','Enco Buds3',[299000]]];
-const fkey=m=>String(m).toLowerCase().replace(/\boppo\b/g,'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/\d+\s*(gb)?\s*\*?\s*[\/+]\s*\d+\s*(gb|tb)?/g,'').replace(/\b(5g|4g|lte|nfc)\b/g,'').replace(/[^a-z0-9]/g,'');
-const PK=PRICES.map(p=>({p,k:fkey(p[1])}));
-function priceOf(model){const k=fkey(model);if(!k)return null;const h=PK.find(x=>x.k===k);return h?h.p:null}
+const QUAL=new Set(['pro','max','plus','ultra','s','x','c','f','mini','se','lite','neo','fold','air']);
+const toks=m=>String(m).toLowerCase().replace(/\boppo\b/g,' ').replace(/(reno|find)\s+(\d+|x\d+|n\d+)/g,'$1$2').replace(/\d+\s*(gb)?\s*\*?\s*[\/+]\s*\d+\s*(gb|tb)?/g,' ').split(/[^a-z0-9]+/).filter(t=>t&&!/^[45]g$|^lte$|^nfc$/.test(t));
+const PK=PRICES.map(p=>({p,t:toks(p[1])})).sort((a,b)=>b.t.length-a.t.length);
+function priceOf(model){const t=toks(model);if(!t.length)return null;
+ const h=PK.find(x=>x.t.every((w,i)=>t[i]===w)&&!QUAL.has(t[x.t.length]||''));return h?h.p:null}
 // ---------- File mentah ----------
-const CATS=['3JT DOWN','4JT UP','RENO16 S & A7 PRO S','RENO17 S','FIND SERIES','IoT','Discontinue / tidak dihitung'];
+const CATS=['3JT DOWN','4JT UP','RENO16 S & A7 PRO S','RENO17 S','FIND SERIES','IoT','Tidak dihitung (aksesoris / discontinue)'];
 const nz=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify(v))}catch(e){return {}}};
 let catO=store('gaji.cat'),areaO=store('gaji.area');
-const SO_F=[['area','Area / region',/area|region|wilayah|cluster|kab|kota|district/i],['model','Model / tipe',/model|tipe|type|produk|product|item|barang|series|sku/i],['qty','Jumlah unit (kosong = 1 per baris)',/qty|jumlah|unit|quantity|pcs|^total$|sell ?out/i],['price','Harga (opsional)',/harga|price|srp|nominal|rp/i],['cat','Kategori (opsional)',/kategori|category|jenis|group|class|segment/i],['trainer','Trainer (opsional)',/trainer/i]];
+const SO_F=[['area','Area / region',[/sales ?region/i,/region|wilayah|cluster|district/i,/area|kab|kota/i]],['model','Model / tipe',[/marketing ?name/i,/goods ?version/i,/model|tipe|type|produk|product|item|barang|series/i,/sku/i]],['qty','Jumlah unit (kosong = 1 per baris)',[/^qty$/i,/qty|jumlah|quantity|pcs|^total$|sell ?out/i]],['model2','Model cadangan (dipakai kalau model kosong)',[/goods ?version/i,/sku/i]],['price','Harga (opsional)',/harga|price|srp|nominal|rp/i],['cat','Kategori (opsional)',[/^(kategori|category|jenis|product ?(category|group|type))$/i]],['trainer','Trainer (opsional)',/trainer/i]];
 const RD_F=[['key','Nama trainer atau area',/trainer|nama|name|area|region|sales/i],['po','Unit PO RENO17 S',/\bpo\b|pre.?order/i],['pick','PO pick up 100% (Ya/Tidak)',/pick/i],['ht','Poin penilaian HT',/\bht\b|nilai|poin|point|score|skor/i],['pc','Jumlah PC < 10 unit',/10|under|kurang/i],['rs','Jumlah PC resign',/resign/i],['vs','Hari visit < 3 toko',/visit|kunjung/i],['cv','Toko coverage tidak 100%',/cover/i]];
 let SO=null,RD=null;
 function tableOf(wb,sheet){
@@ -263,7 +266,7 @@ function tableOf(wb,sheet){
  return {sheet:best,sheets:names,headers,rows:A.slice(h+1).filter(r=>r.some(v=>String(v).trim()))};
 }
 function guess(headers,F,old){const m={},used=new Set();for(const [k,,re] of F){const o=old&&old[k];if(o!=null&&headers[o]!=null){m[k]=o;used.add(o);continue}
- const i=headers.findIndex((h,j)=>!used.has(j)&&re.test(h));m[k]=i;if(i>=0)used.add(i)}return m}
+ let i=-1;for(const r of [].concat(re)){i=headers.findIndex((h,j)=>!used.has(j)&&r.test(h));if(i>=0)break}m[k]=i;if(i>=0)used.add(i)}return m}
 function mapUI(el,T,F,onCh){
  $(el).innerHTML=`<label>Sheet<select data-k="_sheet">${T.sheets.map(n=>`<option${n===T.sheet?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`+
  F.map(([k,l])=>`<label>${esc(l)}<select data-k="${k}"><option value="-1">(tidak ada)</option>${T.headers.map((h,i)=>`<option value="${i}"${T.map[k]===i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
@@ -272,6 +275,7 @@ function mapUI(el,T,F,onCh){
 const cell=(r,i)=>i>=0?r[i]:'';
 function autoCat(model,cat,price){
  const s=model+' '+cat;
+ if(/case|cable|kabel|adapter|charger|power ?bank|photocard|sticker|earphone|strap|screen|tempered|paper ?bag|\bfilm\b|\bglass\b|protector|travel|pouch|tas\b|bag\b|\bacc\b|aksesoris|accessor/i.test(s))return [6,'aksesoris'];
  if(/discontinu|\beol\b/i.test(s))return [6,'discontinue'];
  if(/find/i.test(s))return [4,'nama model'];
  if(/reno\s*17/i.test(s))return [3,'nama model'];
@@ -283,6 +287,7 @@ function autoCat(model,cat,price){
  if(L){if(L[0]==='IOT')return [5,'daftar harga: '+L[1]];
   const lo=Math.min(...L[2]),hi=Math.max(...L[2]),t=lo===hi?rp(lo):rp(lo)+'–'+rp(hi);
   if(lo>=4e6)return [1,'daftar harga: '+t];if(hi<4e6)return [0,'daftar harga: '+t];return [0,'daftar harga: '+t+' (cek)']}
+ if(/\breno\s*\d/i.test(s))return [1,'Reno di luar daftar harga (cek)'];
  if(/others?.*<\s*2|others?.*2\s*-\s*3/i.test(s))return [0,'others'];
  if(price>0)return [price>=4e6?1:0,'harga di file (tidak ada di daftar, cek)'];
  return [0,'tidak ada di daftar harga (cek)'];
@@ -299,7 +304,7 @@ function fromRaw(){
  for(const t of new Set(AREAS.map(a=>a[1])))per[t]={u:[0,0,0,0,0],iot:0,po:0,pick:'Ya',ht:0,pc:0,rs:0,vs:0,cv:0};
  const areaAct={};
  if(SO){const m=SO.map;
-  for(const r of SO.rows){const model=String(cell(r,m.model)??'').trim();const qty=m.qty>=0?num(cell(r,m.qty)):1;if(!qty)continue;
+  for(const r of SO.rows){const model=String(cell(r,m.model)??'').trim()||String(cell(r,m.model2)??'').trim();const qty=m.qty>=0?num(cell(r,m.qty)):1;if(!qty)continue;
    const catv=String(cell(r,m.cat)??''),price=num(cell(r,m.price));
    const key=model||catv||'(tanpa model)';const auto=autoCat(model,catv,m.qty>=0&&price>1e7?price/qty:price);
    const ci=catO[key]!=null?catO[key]:auto[0];
@@ -339,10 +344,10 @@ function rebuild(){
 }
 $('mt').addEventListener('change',e=>{const k=e.target.dataset.m;if(k==null)return;catO[k]=+e.target.value;store('gaji.cat',catO);rebuild()});
 $('ut').addEventListener('change',e=>{const k=e.target.dataset.a;if(k==null||!e.target.value)return;areaO[nz(k)]=e.target.value;store('gaji.area',areaO);rebuild()});
-function setT(kind,wb,name,sheet){const F=kind==='so'?SO_F:RD_F,old=store('gaji.map.'+kind);const T=tableOf(wb,sheet);T.map=guess(T.headers,F,old.h===T.headers.join('|')?old.m:null);T.name=name;T.wb=wb;
- const on=sh=>{if(sh){setT(kind,wb,name,sh);return}store('gaji.map.'+kind,{h:T.headers.join('|'),m:T.map});rebuild()};
+function setT(kind,wb,name,sheet){const F=kind==='so'?SO_F:RD_F,old=store('gaji.map2.'+kind);const T=tableOf(wb,sheet);T.map=guess(T.headers,F,old.h===T.headers.join('|')?old.m:null);T.name=name;T.wb=wb;
+ const on=sh=>{if(sh){setT(kind,wb,name,sh);return}store('gaji.map2.'+kind,{h:T.headers.join('|'),m:T.map});rebuild()};
  if(kind==='so'){SO=T;mapUI('m1',T,F,on)}else{RD=T;$('d4').hidden=false;mapUI('m2',T,F,on)}
- store('gaji.map.'+kind,{h:T.headers.join('|'),m:T.map});rebuild()}
+ store('gaji.map2.'+kind,{h:T.headers.join('|'),m:T.map});rebuild()}
 function readX(f,cb){if(!window.XLSX){err('Pembaca Excel belum termuat. Muat ulang halaman lalu coba lagi.');return}
  const rd=new FileReader();rd.onload=()=>{try{cb(XLSX.read(rd.result,{type:'array'}))}catch(x){err(/password|encrypt/i.test(x.message)?'File Excel diproteksi password. Buka di Excel, hapus password-nya, lalu unggah lagi.':'File tidak bisa dibaca: '+x.message)}};
  rd.onerror=()=>err('File tidak bisa dibaca browser.');rd.readAsArrayBuffer(f)}
