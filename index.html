@@ -92,7 +92,7 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <h2>Pembacaan file mentah</h2>
   <p class="note" id="impsum"></p>
   <details id="d1"><summary>Kolom file sell-out</summary><div class="map" id="m1"></div></details>
-  <details id="d2"><summary id="s2">Pengelompokan tipe</summary><p class="note">Tipe ditebak dari nama model, kolom kategori, dan harga (≥ Rp 4.000.000 = 4JT UP). Ubah kalau salah; pilihan Anda diingat di browser ini.</p><div class="scroll"><table id="mt"></table></div></details>
+  <details id="d2"><summary id="s2">Pengelompokan tipe</summary><p class="note">Tipe ditentukan dari nama model dan daftar harga jual (≥ Rp 4.000.000 = 4JT UP, di bawahnya 3JT DOWN). Model yang tidak ada di daftar ditandai "cek". Ubah kalau salah; pilihan Anda diingat di browser ini.</p><div class="scroll"><table id="mt"></table></div></details>
   <details id="d3" hidden><summary class="warn">Area yang tidak dikenali</summary><div class="scroll"><table id="ut"></table></div></details>
   <details id="d4" hidden><summary>Kolom file reward &amp; denda</summary><div class="map" id="m2"></div></details>
  </section>
@@ -116,6 +116,9 @@ summary{cursor:pointer;font-weight:700;min-height:28px}
   <h2>Target per area</h2>
   <p class="note">Target trainer = jumlah target area yang dipegang. Non-Trainer tidak dihitung gajinya.</p>
   <div class="scroll"><table id="ta"></table></div>
+ </section>
+ <section>
+  <details><summary>Daftar harga jual yang dipakai (0 tipe)</summary><div class="scroll"><table id="pl"></table></div></details>
  </section>
  <section>
   <h2>Aturan yang dipakai</h2>
@@ -232,6 +235,25 @@ $('file').addEventListener('change',e=>{
  rd.onerror=()=>err('File tidak bisa dibaca browser. Pastikan file tidak sedang terkunci atau diproteksi password.');
  rd.readAsArrayBuffer(f);
 });
+// ---------- Daftar harga jual (dari Nikha, Des 2026) ----------
+// [kategori, type, harga]; IoT ditandai 'IOT'
+const PRICES=[['IOT','OPPO CARE',0],['IOT','WATCH 5',0],['NEW','RENO 17 F 5G 8/128',9999000],['NEW','RENO 17 F 5G 8/256',11499000],['NEW','RENO 17 5G 8/256',13999000],['NEW','RENO 17 5G 12/512',16999000],
+ ['NEW','A7 PRO 5G 8/256',9299000],['NEW','A7 PRO 5G 6/256',7999000],['NEW','A7 PRO MAX 5G 8/256',9999000],['NEW','FIND X10 12/512',20099000],
+ ['HP','A6X 4/64',2299000],['HP','A6X 4/128',2899000],['HP','A6C 4/64',2799000],['HP','A6C 4/128',3199000],['HP','A6X 6/128',3599000],['HP','A6X 8/128',3899000],['HP','A6X 6/256',3999000],
+ ['HP','A6 6/128',4299000],['HP','A6 6/256',4799000],['HP','A6S 8/128',4999000],['HP','A6S 8/256',5499000],
+ ['HP','RENO 16 F 5G 8/128',7999000],['HP','RENO 16 F 5G 8/256',8699000],['HP','RENO 16 5G 8/256',11999000],['HP','RENO 16 5G 12/256',12999000],['HP','RENO 16 PRO 5G 12/256',14999000],
+ ['HP','RENO 15 F 5G 8/128',6599000],['HP','RENO 15 F 5G 8/256',7199000],['HP','RENO 15 F 5G 12/256',7899000],['HP','RENO 15 5G 8/256',9299000],['HP','RENO 15 5G 12/256',9999000],['HP','RENO 15 PRO MAX 12/512',14499000],
+ ['HP','A6 PRO 4G 8/128',4599000],['HP','A6 PRO 4G 8/256',4999000],['HP','A6 PRO 5G 8/256',5299000],
+ ['HP','FIND X9 12/256',15999000],['HP','FIND X9 16/512',17999000],['HP','FIND X9 PRO 16/512',20999000],['HP','FIND X9S 12/256',15499000],['HP','FIND X9S 12/512',17499000],
+ ['HP','FIND X9 ULTRA 12/512',25999000],['HP','FIND X9 ULTRA 16/1TB',31999000],['HP','FIND N5 FOLD',27999000],
+ ['HP','OTHERS < 2 JT',1],['HP','OTHERS 2-3 JT',2],['HP','OTHERS > 3 JT',3],['HP','OTHERS RENO SERIES',4],['HP','OTHERS FIND SERIES',5]];
+const pkey=m=>{let t=String(m).toLowerCase().replace(/\boppo\b/g,'').replace(/(\d+)\s*(gb)?\s*[\/+]\s*(\d+)\s*(gb|tb)?/,(x,a,b,c,d)=>' '+a+'_'+c+(d==='tb'?'tb':'')+' ').replace(/1tb/,'1_tb');
+ const mem=(t.match(/\d+_\d+(tb)?/)||[''])[0].replace('_tb','tb'),base=t.replace(/\d+_\d+(tb)?/,'').replace(/[^a-z0-9]/g,'');return {base,mem,b2:base.replace(/[45]g$|[45]g(?=[a-z])/g,'')}};
+const PK=PRICES.map(p=>({p,k:pkey(p[1])}));
+function priceOf(model){const k=pkey(model);if(!k.base)return null;
+ let h=PK.find(x=>x.k.base===k.base&&x.k.mem===k.mem)||PK.find(x=>x.k.b2===k.b2&&x.k.mem===k.mem);
+ if(!h){const c=PK.filter(x=>x.k.base===k.base||x.k.b2===k.b2);if(c.length&&c.every(x=>(x.p[2]>=4e6)===(c[0].p[2]>=4e6)))h=c[0]}
+ return h?h.p:null}
 // ---------- File mentah ----------
 const CATS=['3JT DOWN','4JT UP','RENO16 S & A7 PRO S','RENO17 S','FIND SERIES','IoT','Discontinue / tidak dihitung'];
 const nz=x=>String(x??'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -265,8 +287,13 @@ function autoCat(model,cat,price){
  if(/iot|watch|band|buds|enco|\bpad\b|tws|earphone|headset|speaker/i.test(s))return [5,'nama/kategori'];
  if(/4\s*jt\s*up|>\s*4/i.test(s))return [1,'kategori'];
  if(/3\s*jt\s*down|<\s*4/i.test(s))return [0,'kategori'];
- if(price>0)return [price>=4e6?1:0,'harga'];
- return [0,'tebakan (cek)'];
+ const L=priceOf(model);
+ if(L){if(L[0]==='IOT')return [5,'daftar harga: '+L[1]];
+  if(L[2]<10){const o=L[2];return o===4?[1,'daftar harga: '+L[1]]:o===5?[4,'daftar harga: '+L[1]]:[o===3?1:0,'daftar harga: '+L[1]+(o===3?' (cek)':'')]}
+  return [L[2]>=4e6?1:0,'daftar harga: Rp '+L[2].toLocaleString('id-ID')]}
+ if(/others?.*<\s*2|others?.*2\s*-\s*3/i.test(s))return [0,'others'];
+ if(price>0)return [price>=4e6?1:0,'harga di file (tidak ada di daftar, cek)'];
+ return [0,'tidak ada di daftar harga (cek)'];
 }
 function areaOf(a){const k=nz(a);if(areaO[k]!=null)return areaO[k];
  const hit=AREAS.find(x=>nz(x[0])===k)||AREAS.find(x=>nz(x[0]).replace('pangkalanbun','pkb')===k||nz(x[0])===k.replace('pangkalanbun','pangkalanbun'));
@@ -328,6 +355,8 @@ function readX(f,cb){if(!window.XLSX){err('Pembaca Excel belum termuat. Muat ula
  const rd=new FileReader();rd.onload=()=>{try{cb(XLSX.read(rd.result,{type:'array'}))}catch(x){err(/password|encrypt/i.test(x.message)?'File Excel diproteksi password. Buka di Excel, hapus password-nya, lalu unggah lagi.':'File tidak bisa dibaca: '+x.message)}};
  rd.onerror=()=>err('File tidak bisa dibaca browser.');rd.readAsArrayBuffer(f)}
 $('file2').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readX(f,wb=>setT('rd',wb,f.name));e.target.value=''});
+$('pl').innerHTML='<thead><tr><th>Kategori</th><th>Type</th><th>Harga jual</th><th>Kelompok</th></tr></thead><tbody>'+PRICES.map(p=>{const c=autoCat(p[1],'',0)[0];return `<tr><td>${p[0]}</td><td>${esc(p[1])}</td><td>${p[2]>10?rp(p[2]):'-'}</td><td>${CATS[c]}</td></tr>`}).join('')+'</tbody>';
+$('pl').closest('details').querySelector('summary').textContent='Daftar harga jual yang dipakai ('+PRICES.length+' tipe)';
 areasTbl(AREAS);load(withTargets(SAMPLE,AREAS),DEF);
 }
 </script>
