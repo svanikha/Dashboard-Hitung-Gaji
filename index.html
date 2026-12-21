@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard gaji trainer</title>
+<meta name="claude:search" content="Dashboard gaji trainer yang menghitung gaji bersih dari file Excel sesuai memo KPI: gaji pokok, insentif sell-out, insentif IOT, reward, dan denda. Pengguna mengunggah file Excel template, lalu melihat total, grafik batang per trainer, tabel rincian, dan rincian per orang. Mirip kalkulator payroll atau laporan insentif penjualan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sl:light-dark(#5b6672,#9aa6b2);--ln:light-dark(#e3e7eb,#262d35);--y:#ffd84a;--card:light-dark(#f6f7f9,#171c22);--a:light-dark(#2a6fdb,#6ea3ff);--g:light-dark(#2f855a,#5fd39a);--r:light-dark(#c53030,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--ln);padding:18px 0}
+header .w{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:22px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--sl);font-size:14px;margin:4px 0 0}
+.up{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+.up:focus-within{outline:3px solid var(--a);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;padding:28px 0}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.slab{background:var(--y);color:#101418;padding:26px;border-radius:6px}
+.slab .k{font-size:clamp(38px,6vw,60px);font-weight:800;line-height:1.05}
+.slab p{margin:8px 0 0;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.figs div{background:var(--bg);padding:14px 16px}
+.figs b{display:block;font-size:22px;font-weight:800}
+.figs span{color:var(--sl);font-size:13px}
+section{padding:22px 0;border-top:1px solid var(--ln)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sl);margin:8px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;padding:4px;border-radius:6px}
+.bar:hover,.bar.on{background:var(--card)}
+.bar .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk{display:flex;height:22px;border-radius:3px;overflow:hidden;background:var(--card)}
+.trk span{height:100%}
+.bar .v{font-weight:800;font-size:14px;text-align:right}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.tiers div{background:var(--card);padding:14px;border-radius:6px}
+.tiers b{font-size:28px;font-weight:800;display:block}
+.tiers span{font-size:13px;color:var(--sl)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.det{background:var(--card);border-radius:6px;padding:18px}
+.det h3{margin:0 0 2px;font-size:20px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.ln.t{font-weight:800;font-size:16px;border:0;padding-top:10px}
+.neg{color:var(--r)}.pos{color:var(--g)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--sl);font-weight:700;vertical-align:bottom;white-space:normal;min-width:84px}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--card)}
+tfoot td{font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--a)}
+.msg{font-size:14px;padding:10px 14px;border-radius:6px;background:var(--card);margin-top:12px}
+.msg.err{color:var(--r)}
+ul.rules{columns:2 280px;padding-left:18px;font-size:14px;margin:8px 0}
+.note{font-size:14px;color:var(--sl)}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <div><h1>Gaji trainer, Desember 2026</h1><p class="sub" id="src">Data dummy 3 trainer dengan target asli per area. Unggah file Excel template untuk menghitung data Anda.</p></div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="up" style="background:transparent;color:var(--ink);border:1px solid var(--ln);text-decoration:none" href="Template_Gaji_Trainer_Des2026.xlsx" download>Unduh template</a>
+ <label class="up">Unggah file Excel<input type="file" id="file" accept=".xlsx,.xls"></label></div>
+</div></header>
+<main class="w">
+ <div id="err"></div>
+ <div class="hero">
+  <div class="slab"><div>Total gaji bersih</div><div class="k" id="tot">–</div><p id="totp"></p></div>
+  <div class="figs" id="figs"></div>
+ </div>
+ <section class="two">
+  <div>
+   <h2>Gaji bersih per trainer</h2>
+   <p class="note">Klik nama untuk melihat rinciannya.</p>
+   <div class="legend" id="leg"></div>
+   <div class="bars" id="bars"></div>
+   <h2 style="margin-top:26px">Tingkat pencapaian sell-out</h2>
+   <div class="tiers" id="tiers"></div>
+  </div>
+  <div class="det" id="det"></div>
+ </section>
+ <section>
+  <div class="row"><h2>Rincian semua trainer</h2><button id="copy">Salin tabel ke Excel</button></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <div id="cmsg" class="note"></div>
+ </section>
+ <section>
+  <h2>Target per area</h2>
+  <p class="note">Target trainer = jumlah target area yang dipegang. Non-Trainer tidak dihitung gajinya.</p>
+  <div class="scroll"><table id="ta"></table></div>
+ </section>
+ <section>
+  <h2>Aturan yang dipakai</h2>
+  <p class="note" id="rsrc">Diambil dari sheet "Aturan KPI". Ubah angkanya di Excel kalau memo berubah.</p>
+  <ul class="rules" id="rules"></ul>
+  <p class="note">Tafsiran yang belum dikonfirmasi: pengali x1/x0,5 berlaku untuk total insentif sell-out; di bawah 80% insentif sell-out 0 dan denda; pengali IOT memakai Target IOT bila diisi, kalau tidak memakai pencapaian sell-out; target PO sama dengan target sell-out RENO17 S; reward RENO17 S dan PO ditarik kalau PO pick up belum 100% per 10 Januari 2027.</p>
+ </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>(n<0?'-':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID');
+const pc=n=>(n*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const x=Number(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(x)?x:0};
+const TYPES=['3JT DOWN','4JT UP','RENO16 S','RENO17 S','FIND SERIES'];
+const DEF={pokok:4e6,t:[1000,2000,8000,10000,20000],th1:.9,m1:1,th2:.8,m2:.5,d_so:2e5,iot:5000,iot_m1:1,iot_m2:.5,d_iot:0,r_r17:2e6,r_po:1e6,r_ht:1e6,p_pc:5e4,p_rs:3e4,p_vs:5e4,p_cv:5e4};
+const CELLS={pokok:'B4',th1:'B14',m1:'B15',th2:'B16',m2:'B17',d_so:'B18',iot:'B21',iot_m1:'B22',iot_m2:'B23',d_iot:'B24',r_r17:'B27',r_po:'B28',r_ht:'B29',p_pc:'B32',p_rs:'B33',p_vs:'B34',p_cv:'B35'};
+// Target per area (dashboard ranking Sampit Big, Des 2026): [area, trainer, all type, RENO17 S = PO, IoT, PC]
+const AREAS=[['Pangkalanbun 1','Elsa Permata Sari',400,18,35,11],['Pangkalanbun 2','Elsa Permata Sari',220,13,35,8],['Lamandau','Elsa Permata Sari',430,13,40,14],
+ ['Kasongan','Istihanah',440,13,60,6],['PKY 1','Istihanah',535,40,60,16],['PKY 2','Istihanah',325,18,45,10],
+ ['Puruk Cahu','Ronny Chandra',210,13,30,6],['Muara Teweh','Ronny Chandra',335,13,35,13],['Gunung Mas','Ronny Chandra',260,13,35,7],['Sampit Kota 1','Non-Trainer',625,26,75,17]];
+// [nama, area, target, 5 unit tipe, iot, targetIot, targetR17, unit PO, pickup, ht, pc, resign, visit, coverage] (data dummy)
+const SAMPLE=[
+ ['Elsa Permata Sari','',0,380,330,90,40,110,90,0,0,40,'Ya',.8,1,0,2,1],
+ ['Istihanah','',0,450,400,120,60,110,150,0,0,75,'Ya',.9,0,1,0,0],
+ ['Ronny Chandra','',0,250,200,60,45,50,60,0,0,45,'Tidak',1,2,0,3,2]];
+function withTargets(raw,areas){
+ if(!areas||!areas.length)return raw;
+ return raw.map(r=>{const k=String(r[0]).trim().toLowerCase(),A=areas.filter(a=>String(a[1]??'').trim().toLowerCase()===k);
+  if(!A.length)return r;const s=i=>A.reduce((t,a)=>t+num(a[i]),0),x=r.slice();
+  x[1]=A.map(a=>a[0]).join(', ');x[2]=s(2);x[9]=s(4);x[10]=s(3);return x})}
+const E=1e-9;
+const yes=v=>String(v??'').trim().toLowerCase();
+function calc(r,R){
+ const [nm,area,target,...rest]=r;const u=rest.slice(0,5).map(num);
+ const [iotU,iotT,r17T,po,pick,ht,pcs,res,vis,cov]=rest.slice(5);
+ const units=u.reduce((a,b)=>a+b,0),T=num(target),ach=T>0?units/T:0;
+ const base=u.reduce((a,x,i)=>a+x*R.t[i],0);
+ const mult=ach>=R.th1-E?R.m1:ach>=R.th2-E?R.m2:0, so=base*mult;
+ const iach=num(iotT)>0?num(iotU)/num(iotT):ach;
+ const iot=num(iotU)*R.iot*(iach>=R.th1-E?R.iot_m1:iach>=R.th2-E?R.iot_m2:0);
+ const pk=yes(pick)!=='tidak';
+ const r17=num(r17T)>0&&u[3]>=num(r17T)&&pk?R.r_r17:0;
+ const rpo=num(r17T)>0&&num(po)>=num(r17T)&&pk?R.r_po:0;
+ const rht=num(ht)*R.r_ht;
+ const dso=ach<R.th2-E?R.d_so:0, diot=iach<R.th2-E?R.d_iot:0;
+ const pun=num(pcs)*R.p_pc+num(res)*R.p_rs+num(vis)*R.p_vs+num(cov)*R.p_cv;
+ const gross=R.pokok+so+iot+r17+rpo+rht, ded=dso+diot+pun;
+ return {nm:String(nm),area:String(area??''),units,ach,base,mult,so,iach,iot,r17,rpo,rht,pok:R.pokok,gross,dso,diot,pun,ded,net:gross-ded,pk,T,iT:num(iotT),rT:num(r17T),poU:num(po),raw:{pcs:num(pcs),res:num(res),vis:num(vis),cov:num(cov),ht:num(ht),iotU:num(iotU),r17U:u[3]}};
+}
+let rows=[],R=DEF,sel=0;
+const PARTS=[['pok','Gaji pokok','#8a96a3'],['so','Insentif sell-out','#2a6fdb'],['iot','Insentif IOT','#38b2ac'],['rew','Reward','#e0a800']];
+function render(){
+ const S=k=>rows.reduce((a,r)=>a+r[k],0);
+ $('tot').textContent=rp(S('net'));
+ $('totp').textContent=rows.length+' trainer · rata-rata '+rp(rows.length?S('net')/rows.length:0);
+ const f=[['Total gaji pokok',S('pok')],['Total insentif',S('so')+S('iot')],['Total reward',S('r17')+S('rpo')+S('rht')],['Total potongan',-S('ded')]];
+ $('figs').innerHTML=f.map(([l,v])=>`<div><b class="${v<0?'neg':''}">${rp(v)}</b><span>${l}</span></div>`).join('');
+ $('leg').innerHTML=PARTS.map(p=>`<span><i style="background:${p[2]}"></i>${p[1]}</span>`).join('')+'<span><i style="background:var(--r)"></i>Potongan (dikurangkan)</span>';
+ const mx=Math.max(1,...rows.map(r=>r.gross));
+ $('bars').innerHTML=rows.map((r,i)=>{const v={pok:r.pok,so:r.so,iot:r.iot,rew:r.r17+r.rpo+r.rht};
+  return `<div class="bar${i===sel?' on':''}" data-i="${i}" tabindex="0" title="${esc(r.nm)}: ${rp(r.net)}"><div class="nm">${esc(r.nm)}</div><div class="trk">${PARTS.map(p=>`<span style="width:${v[p[0]]/mx*100}%;background:${p[2]}" title="${p[1]}: ${rp(v[p[0]])}"></span>`).join('')}<span style="width:${Math.min(r.ded,r.gross)/mx*100}%;background:var(--r);opacity:.75" title="Potongan: ${rp(r.ded)}"></span></div><div class="v">${rp(r.net)}</div></div>`}).join('');
+ const t1=rows.filter(r=>r.ach>=R.th1-E).length,t3=rows.filter(r=>r.ach<R.th2-E).length;
+ $('tiers').innerHTML=[[t1,`≥ ${pc(R.th1)} (x${R.m1})`],[rows.length-t1-t3,`${pc(R.th2)} sampai di bawah ${pc(R.th1)} (x${R.m2})`],[t3,`< ${pc(R.th2)} (denda ${rp(R.d_so)})`]].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+ detail();
+ const H=['Trainer','Area','Target all type','Unit sell-out','Pencapaian','Insentif dasar','Pengali','Insentif sell-out','Pencapaian IOT','Insentif IOT','Reward RENO17 S','Reward PO','Reward HT','Gaji pokok','Total pendapatan','Denda < 80%','Denda IOT','Denda punishment','Total potongan','Gaji bersih'];
+ const K=['nm','area','T','units','ach','base','mult','so','iach','iot','r17','rpo','rht','pok','gross','dso','diot','pun','ded','net'];
+ const fm=(k,v)=>k==='nm'||k==='area'?esc(v):k==='units'||k==='T'?v.toLocaleString('id-ID'):k==='ach'||k==='iach'?pc(v):k==='mult'?'x'+v:rp(v);
+ const sum=new Set(['T','units','base','so','iot','r17','rpo','rht','pok','gross','dso','diot','pun','ded','net']);
+ $('tbl').innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-i="${i}">${K.map(k=>`<td>${k==='net'?'<b>'+fm(k,r[k])+'</b>':fm(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${K.map((k,j)=>`<td>${j===0?'Total':sum.has(k)?fm(k,S(k)):''}</td>`).join('')}</tr></tfoot>`;
+ $('copy').onclick=async()=>{const tsv=[H.join('\t'),...rows.map(r=>K.map(k=>k==='nm'||k==='area'?r[k]:Math.round(r[k]*1e4)/1e4).join('\t'))].join('\n');
+  try{await navigator.clipboard.writeText(tsv);$('cmsg').textContent='Tabel tersalin. Tempel di Excel dengan Ctrl+V.'}catch(e){$('cmsg').textContent='Browser menolak menyalin. Pilih tabel lalu salin manual.'}};
+ const rl=[['Gaji pokok',rp(R.pokok)],...TYPES.map((t,i)=>['Insentif '+t,rp(R.t[i])+'/unit']),['Pencapaian penuh',`≥ ${pc(R.th1)} → x${R.m1}`],['Pencapaian sebagian',`≥ ${pc(R.th2)} → x${R.m2}`],['Denda pencapaian < '+pc(R.th2),rp(R.d_so)],['Insentif IOT',rp(R.iot)+'/unit, x'+R.iot_m1+' / x'+R.iot_m2],['Denda IOT < '+pc(R.th2),rp(R.d_iot)],['Reward RENO17 S 100%',rp(R.r_r17)],['Reward PO RENO17 S 100%',rp(R.r_po)],['Reward HT',rp(R.r_ht)+' × poin'],['PC < 10 unit',rp(R.p_pc)+'/PC'],['PC resign',rp(R.p_rs)+'/PC'],['Visit < 3 toko',rp(R.p_vs)+'/hari'],['Coverage tidak 100%',rp(R.p_cv)+'/toko']];
+ $('rules').innerHTML=rl.map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');
+}
+function areasTbl(A){$('ta').innerHTML='<thead><tr><th>Area</th><th>Trainer</th><th>All type</th><th>RENO17 S = PO</th><th>IoT</th><th>PC</th></tr></thead><tbody>'+A.map(a=>`<tr>${a.slice(0,6).map((v,i)=>`<td>${i<2?esc(v):num(v).toLocaleString('id-ID')}</td>`).join('')}</tr>`).join('')+'</tbody>'}
+function detail(){
+ const r=rows[sel];if(!r){$('det').innerHTML='<p class="note">Belum ada trainer.</p>';return}
+ const L=(a,v,c='')=>`<div class="ln ${c}"><span>${a}</span><span class="${v<0?'neg':''}">${rp(v)}</span></div>`;
+ $('det').innerHTML=`<h3>${esc(r.nm)}</h3><p class="note" style="margin:0 0 10px">${esc(r.area)}<br>${r.units.toLocaleString('id-ID')} dari target ${r.T.toLocaleString('id-ID')} unit · pencapaian ${pc(r.ach)} (x${r.mult})</p>`+
+ L('Gaji pokok',r.pok)+L(`Insentif sell-out (${rp(r.base)} × ${r.mult})`,r.so)+L(`Insentif IoT (${r.raw.iotU} dari target ${r.iT}, ${pc(r.iach)})`,r.iot)+
+ L(`Reward RENO17 S (${r.raw.r17U} dari target ${r.rT})`+(r.pk?'':', ditarik: PO pick up < 100%'),r.r17)+L(`Reward Pre Order (${r.poU} dari target ${r.rT})`,r.rpo)+L(`Reward HT (poin ${r.raw.ht})`,r.rht)+
+ L('Denda pencapaian < '+pc(R.th2),-r.dso)+(R.d_iot?L('Denda IOT',-r.diot):'')+
+ L(`Punishment (${r.raw.pcs} PC < 10 unit, ${r.raw.res} resign, ${r.raw.vis} hari visit, ${r.raw.cov} toko coverage)`,-r.pun)+L('Gaji bersih',r.net,'t');
+}
+function pick(e){const t=e.target.closest('[data-i]');if(t){sel=+t.dataset.i;render()}}
+$('bars').addEventListener('click',pick);$('tbl').addEventListener('click',pick);
+$('bars').addEventListener('keydown',e=>{if(e.key==='Enter')pick(e)});
+function load(raw,Rr){R=Rr;rows=raw.map(r=>calc(r,R));sel=0;render()}
+function err(m){$('err').innerHTML=m?`<div class="msg err">${esc(m)}</div>`:''}
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(!window.XLSX){err('Pembaca Excel belum termuat. Muat ulang halaman lalu coba lagi.');return}
+ const rd=new FileReader();
+ rd.onload=()=>{try{
+  const wb=XLSX.read(rd.result,{type:'array'});
+  const ws=wb.Sheets['Input Data'];if(!ws)throw new Error('Sheet "Input Data" tidak ditemukan. Pakai file template gaji trainer.');
+  const ar=wb.Sheets['Aturan KPI'],Rr=JSON.parse(JSON.stringify(DEF));
+  if(ar){const g=a=>ar[a]&&ar[a].v!=null&&ar[a].v!==''?num(ar[a].v):null;
+   for(const k in CELLS){const v=g(CELLS[k]);if(v!=null)Rr[k]=v}
+   TYPES.forEach((t,i)=>{const v=g('B'+(7+i));if(v!=null)Rr.t[i]=v})}
+  const data=XLSX.utils.sheet_to_json(ws,{header:1,range:5,defval:null,raw:true})
+   .map(r=>r.slice(1,19)).filter(r=>r[0]!=null&&String(r[0]).trim()!=='');
+  const ts=wb.Sheets['Target Area'],areas=ts?XLSX.utils.sheet_to_json(ts,{header:1,range:4,defval:null,raw:true}).filter(a=>a[0]!=null&&a[1]!=null):null;
+  if(!data.length)throw new Error('Belum ada nama trainer di sheet "Input Data" (mulai baris 6).');
+  err('');$('src').textContent='Dari file '+f.name+' · '+data.length+' trainer';
+  $('rsrc').textContent=ar?'Diambil dari sheet "Aturan KPI" di file '+f.name+'.':'Sheet "Aturan KPI" tidak ada di file, jadi dipakai angka memo Desember 2026.';
+  areasTbl(areas&&areas.length?areas:AREAS);load(withTargets(data,areas),Rr);
+ }catch(x){err(x.message)}};
+ rd.readAsArrayBuffer(f);
+});
+areasTbl(AREAS);load(withTargets(SAMPLE,AREAS),DEF);
+}
+</script>
+</body>
+</html>
