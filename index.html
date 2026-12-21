@@ -104,7 +104,7 @@ ul.rules{columns:2 280px;padding-left:18px;font-size:14px;margin:8px 0}
   <h2>Aturan yang dipakai</h2>
   <p class="note" id="rsrc">Diambil dari sheet "Aturan KPI". Ubah angkanya di Excel kalau memo berubah.</p>
   <ul class="rules" id="rules"></ul>
-  <p class="note">Tafsiran yang belum dikonfirmasi: pengali x1/x0,5 berlaku untuk total insentif sell-out; di bawah 80% insentif sell-out 0 dan denda; pengali IOT memakai Target IOT bila diisi, kalau tidak memakai pencapaian sell-out; target PO sama dengan target sell-out RENO17 S; reward RENO17 S dan PO ditarik kalau PO pick up belum 100% per 10 Januari 2027.</p>
+  <p class="note">Pengali berlaku untuk total insentif sell-out; pada 90–99% pengalinya persentase pencapaian (contoh 95% → x0,95). Tafsiran yang belum dikonfirmasi: RENO17 S tidak ada di tabel insentif per unit sehingga tarifnya 0, tapi unitnya tetap dihitung ke pencapaian all type; target PO sama dengan target sell-out RENO17 S; reward RENO17 S dan PO ditarik kalau PO pick up belum 100% per 10 Januari 2027.</p>
  </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -113,11 +113,12 @@ ul.rules{columns:2 280px;padding-left:18px;font-size:14px;margin:8px 0}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>(n<0?'-':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID');
+const fx=n=>(+n).toLocaleString('id-ID',{maximumFractionDigits:3});
 const pc=n=>(n*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
 const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const x=Number(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(x)?x:0};
-const TYPES=['3JT DOWN','4JT UP','RENO16 S','RENO17 S','FIND SERIES'];
-const DEF={pokok:4e6,t:[1000,2000,8000,10000,20000],th1:.9,m1:1,th2:.8,m2:.5,d_so:2e5,iot:5000,iot_m1:1,iot_m2:.5,d_iot:0,r_r17:2e6,r_po:1e6,r_ht:1e6,p_pc:5e4,p_rs:3e4,p_vs:5e4,p_cv:5e4};
-const CELLS={pokok:'B4',th1:'B14',m1:'B15',th2:'B16',m2:'B17',d_so:'B18',iot:'B21',iot_m1:'B22',iot_m2:'B23',d_iot:'B24',r_r17:'B27',r_po:'B28',r_ht:'B29',p_pc:'B32',p_rs:'B33',p_vs:'B34',p_cv:'B35'};
+const TYPES=['3JT DOWN','4JT UP','RENO16 S & A7 PRO S','RENO17 S','FIND SERIES'];
+const DEF={pokok:4e6,t:[1000,2000,8000,0,20000],th0:1,m0:1,th1:.9,th2:.8,m2:.7,m3:.5,d_so:0,iot:5000,iot_m1:1,iot_m2:.5,d_iot:1e5,r_r17:2e6,r_po:1e6,r_ht:1e6,p_pc:5e4,p_rs:3e4,p_vs:5e4,p_cv:5e4};
+const CELLS={pokok:'B4',th0:'B14',m0:'B15',th1:'B16',th2:'B17',m2:'B18',m3:'B19',d_so:'B20',iot:'B23',iot_m1:'B24',iot_m2:'B25',d_iot:'B26',r_r17:'B29',r_po:'B30',r_ht:'B31',p_pc:'B34',p_rs:'B35',p_vs:'B36',p_cv:'B37'};
 // Target per area (dashboard ranking Sampit Big, Des 2026): [area, trainer, all type, RENO17 S = PO, IoT, PC]
 const AREAS=[['Pangkalanbun 1','Elsa Permata Sari',400,18,35,11],['Pangkalanbun 2','Elsa Permata Sari',220,13,35,8],['Lamandau','Elsa Permata Sari',430,13,40,14],
  ['Kasongan','Istihanah',440,13,60,6],['PKY 1','Istihanah',535,40,60,16],['PKY 2','Istihanah',325,18,45,10],
@@ -139,7 +140,7 @@ function calc(r,R){
  const [iotU,iotT,r17T,po,pick,ht,pcs,res,vis,cov]=rest.slice(5);
  const units=u.reduce((a,b)=>a+b,0),T=num(target),ach=T>0?units/T:0;
  const base=u.reduce((a,x,i)=>a+x*R.t[i],0);
- const mult=ach>=R.th1-E?R.m1:ach>=R.th2-E?R.m2:0, so=base*mult;
+ const mult=ach>=R.th0-E?R.m0:ach>=R.th1-E?ach:ach>=R.th2-E?R.m2:R.m3, so=base*mult;
  const iach=num(iotT)>0?num(iotU)/num(iotT):ach;
  const iot=num(iotU)*R.iot*(iach>=R.th1-E?R.iot_m1:iach>=R.th2-E?R.iot_m2:0);
  const pk=yes(pick)!=='tidak';
@@ -163,27 +164,27 @@ function render(){
  const mx=Math.max(1,...rows.map(r=>r.gross));
  $('bars').innerHTML=rows.map((r,i)=>{const v={pok:r.pok,so:r.so,iot:r.iot,rew:r.r17+r.rpo+r.rht};
   return `<div class="bar${i===sel?' on':''}" data-i="${i}" tabindex="0" title="${esc(r.nm)}: ${rp(r.net)}"><div class="nm">${esc(r.nm)}</div><div class="trk">${PARTS.map(p=>`<span style="width:${v[p[0]]/mx*100}%;background:${p[2]}" title="${p[1]}: ${rp(v[p[0]])}"></span>`).join('')}<span style="width:${Math.min(r.ded,r.gross)/mx*100}%;background:var(--r);opacity:.75" title="Potongan: ${rp(r.ded)}"></span></div><div class="v">${rp(r.net)}</div></div>`}).join('');
- const t1=rows.filter(r=>r.ach>=R.th1-E).length,t3=rows.filter(r=>r.ach<R.th2-E).length;
- $('tiers').innerHTML=[[t1,`≥ ${pc(R.th1)} (x${R.m1})`],[rows.length-t1-t3,`${pc(R.th2)} sampai di bawah ${pc(R.th1)} (x${R.m2})`],[t3,`< ${pc(R.th2)} (denda ${rp(R.d_so)})`]].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+ const cnt=(lo,hi)=>rows.filter(r=>r.ach>=lo-E&&r.ach<hi-E).length;
+ $('tiers').innerHTML=[[cnt(R.th0,Infinity),`≥ ${pc(R.th0)} (x${R.m0})`],[cnt(R.th1,R.th0),`${pc(R.th1)}–${pc(R.th0)} (x pencapaian)`],[cnt(R.th2,R.th1),`${pc(R.th2)}–${pc(R.th1)} (x${R.m2})`],[cnt(-Infinity,R.th2),`< ${pc(R.th2)} (x${R.m3})`]].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
  detail();
- const H=['Trainer','Area','Target all type','Unit sell-out','Pencapaian','Insentif dasar','Pengali','Insentif sell-out','Pencapaian IOT','Insentif IOT','Reward RENO17 S','Reward PO','Reward HT','Gaji pokok','Total pendapatan','Denda < 80%','Denda IOT','Denda punishment','Total potongan','Gaji bersih'];
+ const H=['Trainer','Area','Target all type','Unit sell-out','Pencapaian','Insentif dasar','Pengali','Insentif sell-out','Pencapaian IOT','Insentif IOT','Reward RENO17 S','Reward PO','Reward HT','Gaji pokok','Total pendapatan','Denda sell-out < 80%','Denda IoT < 80%','Denda punishment','Total potongan','Gaji bersih'];
  const K=['nm','area','T','units','ach','base','mult','so','iach','iot','r17','rpo','rht','pok','gross','dso','diot','pun','ded','net'];
- const fm=(k,v)=>k==='nm'||k==='area'?esc(v):k==='units'||k==='T'?v.toLocaleString('id-ID'):k==='ach'||k==='iach'?pc(v):k==='mult'?'x'+v:rp(v);
+ const fm=(k,v)=>k==='nm'||k==='area'?esc(v):k==='units'||k==='T'?v.toLocaleString('id-ID'):k==='ach'||k==='iach'?pc(v):k==='mult'?'x'+fx(v):rp(v);
  const sum=new Set(['T','units','base','so','iot','r17','rpo','rht','pok','gross','dso','diot','pun','ded','net']);
  $('tbl').innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-i="${i}">${K.map(k=>`<td>${k==='net'?'<b>'+fm(k,r[k])+'</b>':fm(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${K.map((k,j)=>`<td>${j===0?'Total':sum.has(k)?fm(k,S(k)):''}</td>`).join('')}</tr></tfoot>`;
  $('copy').onclick=async()=>{const tsv=[H.join('\t'),...rows.map(r=>K.map(k=>k==='nm'||k==='area'?r[k]:Math.round(r[k]*1e4)/1e4).join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(tsv);$('cmsg').textContent='Tabel tersalin. Tempel di Excel dengan Ctrl+V.'}catch(e){$('cmsg').textContent='Browser menolak menyalin. Pilih tabel lalu salin manual.'}};
- const rl=[['Gaji pokok',rp(R.pokok)],...TYPES.map((t,i)=>['Insentif '+t,rp(R.t[i])+'/unit']),['Pencapaian penuh',`≥ ${pc(R.th1)} → x${R.m1}`],['Pencapaian sebagian',`≥ ${pc(R.th2)} → x${R.m2}`],['Denda pencapaian < '+pc(R.th2),rp(R.d_so)],['Insentif IOT',rp(R.iot)+'/unit, x'+R.iot_m1+' / x'+R.iot_m2],['Denda IOT < '+pc(R.th2),rp(R.d_iot)],['Reward RENO17 S 100%',rp(R.r_r17)],['Reward PO RENO17 S 100%',rp(R.r_po)],['Reward HT',rp(R.r_ht)+' × poin'],['PC < 10 unit',rp(R.p_pc)+'/PC'],['PC resign',rp(R.p_rs)+'/PC'],['Visit < 3 toko',rp(R.p_vs)+'/hari'],['Coverage tidak 100%',rp(R.p_cv)+'/toko']];
+ const rl=[['Gaji pokok',rp(R.pokok)],...TYPES.map((t,i)=>['Insentif '+t,rp(R.t[i])+'/unit']),['Pencapaian ≥ '+pc(R.th0),'x'+R.m0],[`Pencapaian ${pc(R.th1)}–${pc(R.th0)}`,'x persentase pencapaian'],[`Pencapaian ${pc(R.th2)}–${pc(R.th1)}`,'x'+R.m2],['Pencapaian < '+pc(R.th2),'x'+R.m3+(R.d_so?', denda '+rp(R.d_so):'')],['Insentif IoT',rp(R.iot)+'/unit, x'+R.iot_m1+' (≥ '+pc(R.th1)+') / x'+R.iot_m2+' ('+pc(R.th2)+'–'+pc(R.th1)+')'],['Denda IoT < '+pc(R.th2),rp(R.d_iot)],['Reward RENO17 S 100%',rp(R.r_r17)],['Reward PO RENO17 S 100%',rp(R.r_po)],['Reward HT',rp(R.r_ht)+' × poin'],['PC < 10 unit',rp(R.p_pc)+'/PC'],['PC resign',rp(R.p_rs)+'/PC'],['Visit < 3 toko',rp(R.p_vs)+'/hari'],['Coverage tidak 100%',rp(R.p_cv)+'/toko']];
  $('rules').innerHTML=rl.map(([a,b])=>`<li>${a}: <b>${b}</b></li>`).join('');
 }
 function areasTbl(A){$('ta').innerHTML='<thead><tr><th>Area</th><th>Trainer</th><th>All type</th><th>RENO17 S = PO</th><th>IoT</th><th>PC</th></tr></thead><tbody>'+A.map(a=>`<tr>${a.slice(0,6).map((v,i)=>`<td>${i<2?esc(v):num(v).toLocaleString('id-ID')}</td>`).join('')}</tr>`).join('')+'</tbody>'}
 function detail(){
  const r=rows[sel];if(!r){$('det').innerHTML='<p class="note">Belum ada trainer.</p>';return}
  const L=(a,v,c='')=>`<div class="ln ${c}"><span>${a}</span><span class="${v<0?'neg':''}">${rp(v)}</span></div>`;
- $('det').innerHTML=`<h3>${esc(r.nm)}</h3><p class="note" style="margin:0 0 10px">${esc(r.area)}<br>${r.units.toLocaleString('id-ID')} dari target ${r.T.toLocaleString('id-ID')} unit · pencapaian ${pc(r.ach)} (x${r.mult})</p>`+
- L('Gaji pokok',r.pok)+L(`Insentif sell-out (${rp(r.base)} × ${r.mult})`,r.so)+L(`Insentif IoT (${r.raw.iotU} dari target ${r.iT}, ${pc(r.iach)})`,r.iot)+
+ $('det').innerHTML=`<h3>${esc(r.nm)}</h3><p class="note" style="margin:0 0 10px">${esc(r.area)}<br>${r.units.toLocaleString('id-ID')} dari target ${r.T.toLocaleString('id-ID')} unit · pencapaian ${pc(r.ach)} (x${fx(r.mult)})</p>`+
+ L('Gaji pokok',r.pok)+L(`Insentif sell-out (${rp(r.base)} × ${fx(r.mult)})`,r.so)+L(`Insentif IoT (${r.raw.iotU} dari target ${r.iT}, ${pc(r.iach)})`,r.iot)+
  L(`Reward RENO17 S (${r.raw.r17U} dari target ${r.rT})`+(r.pk?'':', ditarik: PO pick up < 100%'),r.r17)+L(`Reward Pre Order (${r.poU} dari target ${r.rT})`,r.rpo)+L(`Reward HT (poin ${r.raw.ht})`,r.rht)+
- L('Denda pencapaian < '+pc(R.th2),-r.dso)+(R.d_iot?L('Denda IOT',-r.diot):'')+
+ (R.d_so?L('Denda sell-out < '+pc(R.th2),-r.dso):'')+L('Denda IoT < '+pc(R.th2),-r.diot)+
  L(`Punishment (${r.raw.pcs} PC < 10 unit, ${r.raw.res} resign, ${r.raw.vis} hari visit, ${r.raw.cov} toko coverage)`,-r.pun)+L('Gaji bersih',r.net,'t');
 }
 function pick(e){const t=e.target.closest('[data-i]');if(t){sel=+t.dataset.i;render()}}

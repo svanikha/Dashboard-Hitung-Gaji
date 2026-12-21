@@ -38,9 +38,9 @@ lines = [
  ("• Tipe discontinue tidak termasuk insentif.", NORM),
  ("", NORM),
  ("Tafsiran aturan yang masih perlu dikonfirmasi (lihat juga kolom Keterangan di 'Aturan KPI'):", BOLD),
- ("• Pengali x1 / x0,5 berlaku untuk total insentif sell-out. Di bawah 80%: insentif 0 dan denda Rp 200.000.", NORM),
- ("• Insentif IOT Rp 5.000/unit dikali 1 (pencapaian ≥90%) atau 0,5 (80–89%); di bawah 80% insentif IOT 0.", NORM),
- ("  Pencapaian IOT memakai Target IOT kalau diisi; kalau kosong, memakai pencapaian sell-out all type.", NORM),
+ ("• Pengali berlaku untuk total insentif sell-out: ≥100% x1; 90–99% x persentase pencapaian; 80–89% x0,7; di bawah 80% x0,5.", NORM),
+ ("• Insentif IoT Rp 5.000/unit x1 (≥90%) atau x0,5 (80–89%); di bawah 80% insentif IoT 0 dan denda Rp 100.000.", NORM),
+ ("• RENO17 S tidak ada di tabel insentif per unit memo revisi, jadi tarifnya 0; unitnya tetap masuk pencapaian all type dan dipakai untuk reward.", NORM),
  ("• Target sell-out RENO17 S sama dengan target PO RENO17 S. Reward RENO17 S dan PO ditarik penuh kalau PO pick up belum 100% per 10 Januari 2027.", NORM),
  ("• Reward HT = Rp 1.000.000 × poin penilaian HT.", NORM),
 ]
@@ -64,29 +64,31 @@ def par(r, key, label, val, fmt, note=""):
 sec(3, "Gaji pokok")
 par(4, "pokok", "Basic salary", 4000000, RP, "Memo: Rp 4.000.000")
 sec(6, "Insentif sell-out per unit (tidak termasuk tipe discontinue)")
-types = [("3JT DOWN",1000),("4JT UP",2000),("RENO16 S",8000),("RENO17 S",10000),("FIND SERIES",20000)]
+types = [("3JT DOWN",1000),("4JT UP",2000),("RENO16 S & A7 PRO S",8000),("RENO17 S",0),("FIND SERIES",20000)]
 for i,(t,v) in enumerate(types):
-    par(7+i, "t"+str(i), t, v, RP)
+    par(7+i, "t"+str(i), t, v, RP, "Tidak ada di tabel insentif memo revisi; unit tetap dihitung ke pencapaian all type. Perlu konfirmasi." if t=="RENO17 S" else "")
 sec(13, "Pengali insentif sell-out (pencapaian all type)")
-par(14, "th1", "Batas pencapaian penuh", 0.9, PCT, "Memo: capai 90%–100% x1 (di atas 100% dianggap x1 juga)")
-par(15, "m1", "Pengali pencapaian penuh", 1, "0.0", "")
-par(16, "th2", "Batas pencapaian sebagian", 0.8, PCT, "Memo: capai 80–89% x0,5")
-par(17, "m2", "Pengali pencapaian sebagian", 0.5, "0.0", "")
-par(18, "d_so", "Denda pencapaian di bawah 80%", 200000, RP, "Tafsiran: berlaku untuk sell-out all type, insentif sell-out jadi 0. Perlu konfirmasi.")
-sec(20, "Insentif IOT")
-par(21, "iot", "Insentif IOT per unit", 5000, RP, "Memo: Rp 5.000/unit")
-par(22, "iot_m1", "Pengali IOT pencapaian ≥90%", 1, "0.0", "Memo tertulis 'x 1%'; ditafsirkan x1. Perlu konfirmasi.")
-par(23, "iot_m2", "Pengali IOT pencapaian 80–89%", 0.5, "0.0", "Memo tertulis 'x 0.5%'; ditafsirkan x0,5. Perlu konfirmasi.")
-par(24, "d_iot", "Denda IOT di bawah 80%", 0, RP, "Isi 200.000 kalau denda di bawah 80% ternyata untuk IOT, lalu ubah B18 jadi 0.")
-sec(26, "Reward")
-par(27, "r_r17", "Reward sell-out RENO17 S capai 100%", 2000000, RP, "Memo: Rp 2.000.000")
-par(28, "r_po", "Reward Pre Order RENO17 S capai 100%", 1000000, RP, "Memo: Rp 1.000.000. Ditarik penuh kalau PO pick up belum 100% per 10 Jan 2027.")
-par(29, "r_ht", "Reward penilaian HT per poin", 1000000, RP, "Memo: Rp 1.000.000 x poin penilaian HT")
-sec(31, "Punishment / denda")
-par(32, "p_pc", "PC di bawah 10 unit (per PC)", 50000, RP, "Memo: 50k/PC")
-par(33, "p_rs", "PC resign (per PC)", 30000, RP, "Memo: 30k/PC")
-par(34, "p_vs", "Visit harian < 3 toko (per hari)", 50000, RP, "Memo: 50k, ditafsirkan per hari yang tidak tercapai")
-par(35, "p_cv", "Toko coverage tidak 100% (per toko)", 50000, RP, "Memo: coverage toko wajib 100% (Okt–Des), 50k/toko")
+par(14, "th0", "Batas pencapaian penuh", 1.0, PCT, "Memo: capai 100% x1")
+par(15, "m0", "Pengali pencapaian ≥ 100%", 1, "0.00", "")
+par(16, "th1", "Batas pencapaian 90%", 0.9, PCT, "Memo: capai 90%–99% x persentase pencapaian (contoh 95% → x0,95)")
+par(17, "th2", "Batas pencapaian 80%", 0.8, PCT, "")
+par(18, "m2", "Pengali pencapaian 80–89%", 0.7, "0.00", "Memo: capai 80–89% x0,7")
+par(19, "m3", "Pengali pencapaian < 80%", 0.5, "0.00", "Memo: under 80% x0,5")
+par(20, "d_so", "Denda sell-out di bawah 80%", 0, RP, "Memo revisi tidak menyebut denda sell-out (denda < 80% ada di IoT).")
+sec(22, "Insentif IoT (batas pencapaian sama: 90% dan 80%)")
+par(23, "iot", "Insentif IoT per unit", 5000, RP, "Memo: Rp 5.000/unit")
+par(24, "iot_m1", "Pengali IoT pencapaian ≥ 90%", 1, "0.00", "Memo tertulis 'x 1%'; ditafsirkan x1.")
+par(25, "iot_m2", "Pengali IoT pencapaian 80–89%", 0.5, "0.00", "Memo tertulis 'x 0.5%'; ditafsirkan x0,5.")
+par(26, "d_iot", "Denda IoT di bawah 80%", 100000, RP, "Memo: under 80% denda Rp 100.000 (insentif IoT 0)")
+sec(28, "Reward")
+par(29, "r_r17", "Reward sell-out RENO17 S capai 100%", 2000000, RP, "Memo: Rp 2.000.000")
+par(30, "r_po", "Reward Pre Order RENO17 S capai 100%", 1000000, RP, "Memo: Rp 1.000.000. Ditarik penuh kalau PO pick up belum 100% per 10 Jan 2027.")
+par(31, "r_ht", "Reward penilaian HT per poin", 1000000, RP, "Memo: Rp 1.000.000 x poin penilaian HT")
+sec(33, "Punishment / denda")
+par(34, "p_pc", "PC di bawah 10 unit (per PC)", 50000, RP, "Memo: 50k/PC")
+par(35, "p_rs", "PC resign (per PC)", 30000, RP, "Memo: 30k/PC")
+par(36, "p_vs", "Visit harian < 3 toko (per hari)", 50000, RP, "Memo: 50k, ditafsirkan per hari yang tidak tercapai")
+par(37, "p_cv", "Toko coverage tidak 100% (per toko)", 50000, RP, "Memo: coverage toko wajib 100% (Okt–Des), 50k/toko")
 
 # ---------------- Target Area
 ta = wb.create_sheet("Target Area")
@@ -122,7 +124,7 @@ d["A2"].font = font(italic=True, color="595959")
 d["A3"] = "Nama trainer sudah terisi. Isi unit aktual dan data reward/denda." if mode=="template" else "File uji dengan data dummy (bukan data asli)."
 d["A3"].font = font(italic=True, color="C00000")
 heads = ["No","Nama Trainer","Area dipegang (info)","Target Sell-out All Type (otomatis)",
- "Unit 3JT DOWN","Unit 4JT UP","Unit RENO16 S","Unit RENO17 S","Unit FIND SERIES",
+ "Unit 3JT DOWN","Unit 4JT UP","Unit RENO16 S & A7 PRO S","Unit RENO17 S","Unit FIND SERIES",
  "Unit IOT","Target IoT (otomatis)","Target RENO17 S = PO (otomatis)",
  "Unit PO RENO17 S","PO Pick Up 100% per 10 Jan 2027? (Ya/Tidak)",
  "Poin Penilaian HT","Jumlah PC < 10 unit","Jumlah PC resign","Hari visit < 3 toko","Toko coverage tidak 100%"]
@@ -163,7 +165,7 @@ s["A1"] = "Rincian Gaji Trainer — dihitung otomatis, jangan diubah"; s["A1"].f
 s["A2"] = "Semua angka ditarik dari 'Input Data' dan 'Aturan KPI'."; s["A2"].font = font(italic=True, color="595959")
 sh = ["Nama Trainer","Target All Type","Total Unit Sell-out","Pencapaian All Type","Insentif Sell-out Dasar","Pengali",
  "Insentif Sell-out","Pencapaian IOT","Insentif IOT","Reward RENO17 S","Reward Pre Order","Reward HT",
- "Gaji Pokok","Total Pendapatan","Denda Pencapaian < 80%","Denda IOT","Denda Punishment","Total Potongan","GAJI BERSIH"]
+ "Gaji Pokok","Total Pendapatan","Denda Sell-out < 80%","Denda IoT < 80%","Denda Punishment","Total Potongan","GAJI BERSIH"]
 sw = [24,14,12,12,16,9,16,12,14,16,16,16,16,18,16,12,16,16,18]
 for i,(h,w) in enumerate(zip(sh,sw),1):
     c = s.cell(row=5, column=i, value=h); c.font = HF; c.fill = HEAD; c.border = BOX
@@ -180,7 +182,7 @@ for r in range(R0, R1+1):
     f["C"] = f'=IF({blank},"",SUM({I}E{r}:I{r}))'
     f["D"] = f'=IF({blank},"",IF(N({I}D{r})>0,C{r}/{I}D{r},0))'
     f["E"] = f'=IF({blank},"",' + "+".join(f"N({I}{col}{r})*{ref['t'+str(k)]}" for k,col in enumerate("EFGHI")) + ")"
-    f["F"] = f'=IF({blank},"",IF(D{r}>={ref["th1"]},{ref["m1"]},IF(D{r}>={ref["th2"]},{ref["m2"]},0)))'
+    f["F"] = f'=IF({blank},"",IF(D{r}>={ref["th0"]},{ref["m0"]},IF(D{r}>={ref["th1"]},D{r},IF(D{r}>={ref["th2"]},{ref["m2"]},{ref["m3"]}))))'
     f["G"] = f'=IF({blank},"",E{r}*F{r})'
     f["H"] = f'=IF({blank},"",IF(N({I}K{r})>0,N({I}J{r})/{I}K{r},D{r}))'
     f["I"] = f'=IF({blank},"",N({I}J{r})*{ref["iot"]}*IF(H{r}>={ref["th1"]},{ref["iot_m1"]},IF(H{r}>={ref["th2"]},{ref["iot_m2"]},0)))'
@@ -199,7 +201,7 @@ for r in range(R0, R1+1):
         c = s[f"{col}{r}"]; c.value = formula; c.border = BOX
         c.font = font(bold=True) if col=="S" else NORM
         if col in "DH": c.number_format = PCT
-        elif col == "F": c.number_format = "0.0"
+        elif col == "F": c.number_format = "0.00"
         elif col in "BC": c.number_format = "#,##0"
         elif col != "A": c.number_format = RP
         if col == "S": c.fill = PatternFill("solid", fgColor="E2EFDA")
@@ -224,9 +226,10 @@ items = [
  ("Total reward (RENO17 S + PO + HT)", f"={RG}J{tr}+{RG}K{tr}+{RG}L{tr}", RP),
  ("Total potongan / denda", f"={RG}R{tr}", RP),
  ("", None, None),
- ("Trainer pencapaian ≥ 90% (x1)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},">="&{ref["th1"]})', "0"),
- ("Trainer pencapaian 80–89% (x0,5)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},">="&{ref["th2"]},{RG}D{R0}:D{R1},"<"&{ref["th1"]})', "0"),
- ("Trainer pencapaian < 80% (kena denda)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},"<"&{ref["th2"]})', "0"),
+ ("Trainer pencapaian ≥ 100% (x1)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},">="&{ref["th0"]})', "0"),
+ ("Trainer pencapaian 90–99% (x pencapaian)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},">="&{ref["th1"]},{RG}D{R0}:D{R1},"<"&{ref["th0"]})', "0"),
+ ("Trainer pencapaian 80–89% (x0,7)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},">="&{ref["th2"]},{RG}D{R0}:D{R1},"<"&{ref["th1"]})', "0"),
+ ("Trainer pencapaian < 80% (x0,5)", f'=COUNTIFS({RG}A{R0}:A{R1},"?*",{RG}D{R0}:D{R1},"<"&{ref["th2"]})', "0"),
 ]
 for i,(lab,fm,nf) in enumerate(items, 3):
     k.cell(row=i, column=1, value=lab).font = NORM
@@ -242,7 +245,7 @@ ch.roundedCorners = False; ch.legend = None
 ch.title.overlay = False; ch.y_axis.title.overlay = False
 ch.x_axis.delete = False; ch.y_axis.delete = False
 k.add_chart(ch, "D3")
-k["A16"] = "Grafik menampilkan baris yang terisi; perluas rentangnya kalau trainer bertambah. Dashboard web membaca semua baris."
-k["A16"].font = font(italic=True, color="595959")
+k["A17"] = "Grafik menampilkan baris yang terisi; perluas rentangnya kalau trainer bertambah. Dashboard web membaca semua baris."
+k["A17"].font = font(italic=True, color="595959")
 wb.active = wb.sheetnames.index("Input Data")
 wb.save(out)
