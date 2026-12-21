@@ -190,14 +190,14 @@ function pick(e){const t=e.target.closest('[data-i]');if(t){sel=+t.dataset.i;ren
 $('bars').addEventListener('click',pick);$('tbl').addEventListener('click',pick);
 $('bars').addEventListener('keydown',e=>{if(e.key==='Enter')pick(e)});
 function load(raw,Rr){R=Rr;rows=raw.map(r=>calc(r,R));sel=0;render()}
-function err(m){$('err').innerHTML=m?`<div class="msg err">${esc(m)}</div>`:''}
+function err(m){$('err').innerHTML=m?`<div class="msg err" style="white-space:pre-wrap">${esc(m)}</div>`:''}
 $('file').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  if(!window.XLSX){err('Pembaca Excel belum termuat. Muat ulang halaman lalu coba lagi.');return}
  const rd=new FileReader();
  rd.onload=()=>{try{
   const wb=XLSX.read(rd.result,{type:'array'});
-  const ws=wb.Sheets['Input Data'];if(!ws)throw new Error('Sheet "Input Data" tidak ditemukan. Pakai file template gaji trainer.');
+  const ws=wb.Sheets['Input Data'];if(!ws){const info=wb.SheetNames.map(n=>{const r=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).find(x=>x.some(v=>String(v).trim()))||[];return n+': '+r.filter(v=>String(v).trim()).slice(0,12).join(' | ')}).join('\n');throw new Error('File "'+f.name+'" bukan format template (tidak ada sheet "Input Data"). Dashboard belum bisa membaca file mentah ini. Kirim file ini ke Claude agar formatnya ditambahkan. Isi yang terbaca:\n'+info)}
   const ar=wb.Sheets['Aturan KPI'],Rr=JSON.parse(JSON.stringify(DEF));
   if(ar){const g=a=>ar[a]&&ar[a].v!=null&&ar[a].v!==''?num(ar[a].v):null;
    for(const k in CELLS){const v=g(CELLS[k]);if(v!=null)Rr[k]=v}
@@ -209,7 +209,8 @@ $('file').addEventListener('change',e=>{
   err('');$('src').textContent='Dari file '+f.name+' · '+data.length+' trainer';
   $('rsrc').textContent=ar?'Diambil dari sheet "Aturan KPI" di file '+f.name+'.':'Sheet "Aturan KPI" tidak ada di file, jadi dipakai angka memo Desember 2026.';
   areasTbl(areas&&areas.length?areas:AREAS);load(withTargets(data,areas),Rr);
- }catch(x){err(x.message)}};
+ }catch(x){err(/password|encrypt/i.test(x.message)?'File Excel diproteksi password. Buka di Excel, hapus password-nya, lalu unggah lagi.':x.message)}e.target.value=''};
+ rd.onerror=()=>err('File tidak bisa dibaca browser. Pastikan file tidak sedang terkunci atau diproteksi password.');
  rd.readAsArrayBuffer(f);
 });
 areasTbl(AREAS);load(withTargets(SAMPLE,AREAS),DEF);
